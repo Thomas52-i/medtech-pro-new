@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Товар - MedTech Pro</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-stethoscope"></i>
+                    <span>MedTech Pro</span>
+                </div>
+                <nav>
+                    <ul>
+                        <li><a href="/">Главная</a></li>
+                        <li><a href="/catalog">Каталог</a></li>
+                        <li><a href="/services">Услуги</a></li>
+                        <li><a href="/about">О компании</a></li>
+                        <li><a href="/contacts">Контакты</a></li>
+                    </ul>
+                </nav>
+                <div class="auth-buttons">
+                    <a href="/cart" id="cart-link">
+                        <i class="fas fa-shopping-cart"></i> Корзина (<span id="cart-count">0</span>)
+                    </a>
+                    <button id="login-btn" class="btn btn-outline">Войти</button>
+                    <button id="register-btn" class="btn">Регистрация</button>
+                    <button id="logout-btn" class="btn" style="display: none;">Выйти</button>
+                    <button id="admin-btn" class="btn btn-admin" style="display: none;">
+                        <i class="fas fa-cog"></i> Админ-панель
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div id="notification" class="notification"></div>
+
+    <div class="container">
+        <div id="product-detail-content"></div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>MedTech Pro</h3>
+                    <p>Поставщик медицинского оборудования №1 в России. Качество, надежность и профессиональный сервис.</p>
+                </div>
+                <div class="footer-section">
+                    <h3>Категории</h3>
+                    <ul>
+                        <li><a href="/catalog">Диагностическое оборудование</a></li>
+                        <li><a href="/catalog">Хирургические инструменты</a></li>
+                        <li><a href="/catalog">Лабораторное оборудование</a></li>
+                        <li><a href="/catalog">Реанимационное оборудование</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>Контакты</h3>
+                    <p>г. Москва, ул. Медицинская, д. 15</p>
+                    <p>+7 (495) 123-45-67</p>
+                    <p>info@medtechpro.ru</p>
+                </div>
+                <div class="footer-section">
+                    <h3>Подписка на новости</h3>
+                    <p>Подпишитесь на нашу рассылку, чтобы получать информацию о новых поступлениях и акциях.</p>
+                    <div class="form-group" style="margin-top: 1rem;">
+                        <input type="email" class="form-control" placeholder="Ваш email">
+                        <button class="btn" style="width: 100%; margin-top: 0.5rem;">Подписаться</button>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 MedTech Pro. Все права защищены.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/js/common.js"></script>
+    <script>
+        const categoryNames = {
+            'diagnostic': 'Диагностическое оборудование',
+            'reanimation': 'Реанимационное оборудование',
+            'surgical': 'Хирургическое оборудование',
+            'laboratory': 'Лабораторное оборудование',
+            'sterilization': 'Оборудование для стерилизации'
+        };
+
+        async function loadProductDetail() {
+            const productId = window.location.pathname.split('/').pop();
+            try {
+                const product = await fetchWithAuth(`/api/products/${productId}`);
+                const container = document.getElementById('product-detail-content');
+                container.innerHTML = `
+                    <div class="product-detail">
+                        <div class="product-detail-image">
+                            <img src="${product.image}" alt="${product.name}">
+                        </div>
+                        <div class="product-detail-info">
+                            <h1>${product.name}</h1>
+                            <div class="product-category">${categoryNames[product.category] || product.category}</div>
+                            <div class="product-price-large">${product.price.toLocaleString()} руб.</div>
+                            <div class="product-description">
+                                <h3>Описание</h3>
+                                <p>${product.description}</p>
+                            </div>
+                            <div class="product-specs">
+                                <h3>Технические характеристики</h3>
+                                <ul>
+                                    ${JSON.parse(product.specs || '[]').map(spec => `<li>${spec}</li>`).join('')}
+                                </ul>
+                            </div>
+                            <div class="product-specs">
+                                <h3>Ключевые особенности</h3>
+                                <ul>
+                                    ${JSON.parse(product.features || '[]').map(feature => `<li>${feature}</li>`).join('')}
+                                </ul>
+                            </div>
+                            <div class="product-actions" style="margin-top: 2rem;">
+                                <button class="btn add-to-cart" data-id="${product.id}" style="padding: 1rem 2rem; font-size: 1.1rem;">Добавить в корзину</button>
+                                <a href="/catalog" class="btn btn-outline" style="padding: 1rem 2rem; font-size: 1.1rem; text-decoration: none;">Вернуться в каталог</a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.querySelector('.add-to-cart')?.addEventListener('click', async () => {
+                    await fetch('/api/cart/add', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ productId, quantity: 1 }),
+                        credentials: 'include'
+                    });
+                    showNotification('Товар добавлен в корзину', 'success');
+                    updateCartCount();
+                });
+            } catch(e) {
+                showNotification('Ошибка загрузки товара', 'error');
+            }
+        }
+        loadProductDetail();
+    </script>
+</body>
+</html>
